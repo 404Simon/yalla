@@ -2,5 +2,13 @@
 name = "yalla-cli"
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.95"
+description = "A home repo helper."
+
+[[bin]]
+name = "yalla"
+path = "src/main.rs"
 
 [dependencies]
+serde = { version = "1.0.230", features = ["derive"] }
+toml = "1.2.3"
