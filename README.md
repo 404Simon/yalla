@@ -33,7 +33,7 @@ An alias must not be empty, duplicate, start with `-`, or be one of `dirty`, `pa
 
 ## Commands
 
-| Command         | What it does                    |
-| --------------- | ------------------------------- |
-| `yalla dirty`   | Git overview over all repos     |
-| `yalla <alias>` | Switch to that aliases repo dir |
+| Command         | What it does                                               |
+| --------------- | ---------------------------------------------------------- |
+| `yalla dirty`   | Git overview over all repos                                |
+| `yalla <alias>` | Switch to that aliases repo dir, a unique prefix is enough |

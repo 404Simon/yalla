@@ -47,10 +47,7 @@ fn run(argv: impl Iterator<Item = String>) -> Result<(), Error> {
 
 fn print_path(alias: &str) -> Result<(), Error> {
     let config = Config::load()?;
-    let repo = config.repo(alias).ok_or_else(|| Error::UnknownAlias {
-        alias: alias.to_owned(),
-        config: config.file(),
-    })?;
+    let repo = config.resolve(alias)?;
     repo.require_dir()?;
     println!("{}", repo.path.display());
     Ok(())

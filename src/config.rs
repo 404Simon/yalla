@@ -84,6 +84,29 @@ impl Config {
         self.repos.iter().find(|repo| repo.alias == alias)
     }
 
+    /// An exact alias wins; otherwise `name` must be a unique alias prefix.
+    pub fn resolve(&self, name: &str) -> Result<&Repo, Error> {
+        if let Some(repo) = self.repo(name) {
+            return Ok(repo);
+        }
+        let matches: Vec<&Repo> = self
+            .repos
+            .iter()
+            .filter(|repo| !name.is_empty() && repo.alias.starts_with(name))
+            .collect();
+        match matches.as_slice() {
+            [repo] => Ok(repo),
+            [] => Err(Error::UnknownAlias {
+                alias: name.to_owned(),
+                config: self.file(),
+            }),
+            _ => Err(Error::AmbiguousAlias {
+                alias: name.to_owned(),
+                candidates: matches.iter().map(|repo| repo.alias.clone()).collect(),
+            }),
+        }
+    }
+
     /// True when `start` is inside the config root or inside one of its repos.
     fn contains(&self, start: &Path) -> bool {
         within(&self.root, start) || self.repos.iter().any(|repo| within(&repo.path, start))
@@ -492,6 +515,104 @@ mod tests {
         let config = Config::load_from_with(temp.path(), None).expect("load config");
         let error = config.repos[0].require_dir().expect_err("missing dir");
         assert!(matches!(error, Error::RepoMissing { alias, .. } if alias == "gone"));
+    }
+
+    #[test]
+    fn resolve_prefers_an_exact_alias_over_a_longer_prefix_match() {
+        let temp = TempDir::new("resolve-exact");
+        temp.dir("repos/ev");
+        temp.dir("repos/evidence");
+        temp.config(
+            "",
+            "[repos]\nev = \"repos/ev\"\nevidence = \"repos/evidence\"\n",
+        );
+
+        let config = Config::load_from_with(temp.path(), None).expect("load config");
+        let repo = config.resolve("ev").expect("exact alias wins");
+        assert_eq!(repo.alias, "ev");
+    }
+
+    #[test]
+    fn resolve_accepts_a_unique_prefix() {
+        let temp = TempDir::new("resolve-prefix");
+        temp.dir("repos/evidence");
+        temp.dir("repos/export");
+        temp.config(
+            "",
+            "[repos]\nevidence = \"repos/evidence\"\nexport = \"repos/export\"\n",
+        );
+
+        let config = Config::load_from_with(temp.path(), None).expect("load config");
+        assert_eq!(
+            config.resolve("ev").expect("unique prefix").alias,
+            "evidence"
+        );
+        assert_eq!(
+            config.resolve("expo").expect("unique prefix").alias,
+            "export"
+        );
+    }
+
+    #[test]
+    fn resolve_reports_an_ambiguous_prefix() {
+        let temp = TempDir::new("resolve-ambiguous");
+        temp.dir("repos/evidence");
+        temp.dir("repos/export");
+        temp.config(
+            "",
+            "[repos]\nevidence = \"repos/evidence\"\nexport = \"repos/export\"\n",
+        );
+
+        let config = Config::load_from_with(temp.path(), None).expect("load config");
+        match config.resolve("e") {
+            Err(Error::AmbiguousAlias { alias, candidates }) => {
+                assert_eq!(alias, "e");
+                assert_eq!(candidates, ["evidence", "export"]);
+            }
+            other => panic!("expected AmbiguousAlias, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn resolve_reports_an_unknown_alias() {
+        let temp = TempDir::new("resolve-unknown");
+        temp.dir("repos/evidence");
+        temp.config("", "[repos]\nevidence = \"repos/evidence\"\n");
+
+        let config = Config::load_from_with(temp.path(), None).expect("load config");
+        match config.resolve("zzz") {
+            Err(Error::UnknownAlias {
+                alias,
+                config: file,
+            }) => {
+                assert_eq!(alias, "zzz");
+                assert_eq!(file, temp.path().join(CONFIG_FILE));
+            }
+            other => panic!("expected UnknownAlias, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn resolve_rejects_an_empty_name() {
+        let temp = TempDir::new("resolve-empty");
+        temp.dir("repos/only");
+        temp.config("", "[repos]\nonly = \"repos/only\"\n");
+
+        let config = Config::load_from_with(temp.path(), None).expect("load config");
+        assert!(matches!(
+            config.resolve(""),
+            Err(Error::UnknownAlias { .. })
+        ));
+
+        temp.config(
+            "",
+            "[repos]\nevidence = \"repos/only\"\nexport = \"repos/only\"\n",
+        );
+        let config = Config::load_from_with(temp.path(), None).expect("load config");
+        assert!(matches!(
+            config.resolve(""),
+            Err(Error::UnknownAlias { .. })
+        ));
     }
 
     #[test]

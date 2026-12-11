@@ -14,7 +14,7 @@ yalla - a home repo helper
 
 usage:
   yalla dirty                git overview of all repos
-  yalla <alias>              switch to that aliases repo dir
+  yalla <alias>              switch to that aliases repo dir (unique prefix is enough, ambiguous prefixes list the matches)
 ";
 
 pub fn parse(argv: impl Iterator<Item = String>) -> Result<Command, Error> {

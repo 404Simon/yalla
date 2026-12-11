@@ -29,6 +29,10 @@ pub enum Error {
         alias: String,
         config: PathBuf,
     },
+    AmbiguousAlias {
+        alias: String,
+        candidates: Vec<String>,
+    },
     RepoMissing {
         alias: String,
         path: PathBuf,
@@ -80,6 +84,15 @@ impl fmt::Display for Error {
                 "unknown alias `{alias}`, no such alias in `{}`",
                 config.display()
             ),
+            Self::AmbiguousAlias { alias, candidates } => write!(
+                f,
+                "alias `{alias}` is ambiguous, it matches\n\n{}",
+                candidates
+                    .iter()
+                    .map(|candidate| format!("- `{candidate}`"))
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            ),
             Self::RepoMissing { alias, path } => write!(
                 f,
                 "alias `{alias}` points to `{}`, which is not a directory",
@@ -108,6 +121,20 @@ mod tests {
             }
             .exit_code(),
             1
+        );
+    }
+
+    #[test]
+    fn ambiguous_alias_names_candidates_and_exits_with_one() {
+        let error = Error::AmbiguousAlias {
+            alias: "e".to_owned(),
+            candidates: vec!["evidence".to_owned(), "export".to_owned()],
+        };
+
+        assert_eq!(error.exit_code(), 1);
+        assert_eq!(
+            error.to_string(),
+            "alias `e` is ambiguous, it matches\n\n- `evidence`\n- `export`"
         );
     }
 }

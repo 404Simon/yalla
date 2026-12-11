@@ -160,6 +160,64 @@ fn path_and_bare_alias_print_the_same_path() {
 }
 
 #[test]
+fn aliases_resolve_by_unique_prefix() {
+    let temp = TempDir::new("prefix");
+    temp.dir("proj/repos/evidence");
+    temp.dir("proj/repos/export");
+    temp.config(
+        "proj",
+        &[("evidence", "repos/evidence"), ("export", "repos/export")],
+    );
+    let cwd = temp.path().join("proj");
+    let evidence = fs::canonicalize(temp.path().join("proj/repos/evidence"))
+        .expect("canonical repo")
+        .to_str()
+        .expect("utf-8 path")
+        .to_owned();
+    let export = fs::canonicalize(temp.path().join("proj/repos/export"))
+        .expect("canonical repo")
+        .to_str()
+        .expect("utf-8 path")
+        .to_owned();
+
+    let bare = yalla(&cwd, &["ev"]);
+    let by_path = yalla(&cwd, &["path", "ev"]);
+    assert_eq!(code(&bare), 0);
+    assert_eq!(stdout(&bare).trim_end(), evidence);
+    assert_eq!(stdout(&by_path).trim_end(), evidence);
+
+    let ambiguous = yalla(&cwd, &["e"]);
+    assert_eq!(code(&ambiguous), 1);
+    assert!(ambiguous.stdout.is_empty());
+    let text = stderr(&ambiguous);
+    assert_eq!(
+        text,
+        "yalla: alias `e` is ambiguous, it matches\n\n- `evidence`\n- `export`\n"
+    );
+
+    let exports = yalla(&cwd, &["ex"]);
+    assert_eq!(code(&exports), 0);
+    assert_eq!(stdout(&exports).trim_end(), export);
+
+    let by_ambiguous_path = yalla(&cwd, &["path", "e"]);
+    assert_eq!(code(&by_ambiguous_path), 1);
+    assert!(by_ambiguous_path.stdout.is_empty());
+    assert_eq!(stderr(&by_ambiguous_path), text);
+}
+
+#[test]
+fn single_word_like_empty_alias_is_unknown() {
+    let temp = TempDir::new("empty-word");
+    temp.dir("repos/only");
+    temp.config("", &[("only", "repos/only")]);
+
+    let output = yalla(temp.path(), &[""]);
+    assert_eq!(code(&output), 1);
+    assert!(output.stdout.is_empty());
+    assert!(stderr(&output).contains("unknown alias"), "{output:?}");
+}
+
+#[test]
 fn unknown_alias_exits_one_and_names_config() {
     let temp = project();
     let output = yalla(&temp.path().join("proj"), &["path", "nope"]);
