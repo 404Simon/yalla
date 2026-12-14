@@ -11,3 +11,23 @@ yalla() {
   fi
   command yalla "$@"
 }
+
+_yalla() {
+  (( CURRENT == 2 )) || return 1
+  local -a repos commands
+  local line ret=1
+  for line in ${(f)"$(command yalla aliases 2>/dev/null)"}; do
+    # _describe splits name and description on the first unescaped `:`.
+    repos+=("${${line%%$'\t'*}//:/\\:}:${line#*$'\t'}")
+  done
+  commands=(
+    'dirty:git overview of all repos'
+    'aliases:list aliases and their repo paths'
+    'help:show usage'
+  )
+  _describe -t repos 'repo' repos && ret=0
+  _describe -t commands 'command' commands && ret=0
+  return ret
+}
+
+(( $+functions[compdef] )) && compdef _yalla yalla

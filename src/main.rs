@@ -36,6 +36,11 @@ fn run(argv: impl Iterator<Item = String>) -> Result<(), Error> {
         Command::Help => println!("{}", cli::help()),
         Command::Version => println!("{}", cli::version()),
         Command::Root => println!("{}", Config::load()?.root().display()),
+        Command::Aliases => {
+            for repo in Config::load()?.repos {
+                println!("{}\t{}", repo.alias, repo.path.display());
+            }
+        }
         Command::Path { alias } => print_path(&alias)?,
         Command::Dirty => {
             let config = Config::load()?;

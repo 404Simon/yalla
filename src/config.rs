@@ -9,7 +9,7 @@ use crate::error::Error;
 
 pub const CONFIG_FILE: &str = "yalla.toml";
 pub const HOME_ENV: &str = "YALLA_HOME";
-const RESERVED: [&str; 4] = ["dirty", "path", "root", "help"];
+const RESERVED: [&str; 5] = ["aliases", "dirty", "path", "root", "help"];
 
 #[derive(Debug)]
 pub struct Config {

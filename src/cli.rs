@@ -2,6 +2,7 @@ use crate::error::Error;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Command {
+    Aliases,
     Dirty,
     Path { alias: String },
     Root,
@@ -14,6 +15,7 @@ yalla - a home repo helper
 
 usage:
   yalla dirty                git overview of all repos
+  yalla aliases              list aliases and their repo paths, tab separated
   yalla <alias>              switch to that aliases repo dir (unique prefix is enough, ambiguous prefixes list the matches)
 ";
 
@@ -24,6 +26,7 @@ pub fn parse(argv: impl Iterator<Item = String>) -> Result<Command, Error> {
     };
 
     match first.as_str() {
+        "aliases" => no_extra_args("aliases", &args, Command::Aliases),
         "dirty" => no_extra_args("dirty", &args, Command::Dirty),
         "path" => match args.as_slice() {
             [_, alias] => Ok(Command::Path {
@@ -129,6 +132,15 @@ mod tests {
     fn dirty_is_not_an_alias() {
         assert_eq!(alias(run(&["dirtyish"])), "dirtyish");
         assert_eq!(ok(run(&["dirty"])), Command::Dirty);
+    }
+
+    #[test]
+    fn aliases_is_a_command() {
+        assert_eq!(ok(run(&["aliases"])), Command::Aliases);
+        assert_eq!(
+            usage_error(run(&["aliases", "extra"])),
+            "`yalla aliases` takes no arguments"
+        );
     }
 
     #[test]

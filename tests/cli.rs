@@ -241,6 +241,28 @@ fn missing_repo_directory_exits_one() {
 }
 
 #[test]
+fn aliases_lists_alias_and_path_per_line() {
+    let temp = TempDir::new("aliases");
+    temp.dir("one");
+    temp.config("", &[("two", "two"), ("one", "one")]);
+
+    let output = yalla(temp.path(), &["aliases"]);
+    assert_eq!(code(&output), 0);
+
+    let root = fs::canonicalize(temp.path()).expect("canonical root");
+    let text = stdout(&output);
+    let lines: Vec<&str> = text.lines().collect();
+    assert_eq!(
+        lines,
+        [
+            format!("one\t{}", root.join("one").display()),
+            format!("two\t{}", root.join("two").display()),
+        ],
+        "{text}"
+    );
+}
+
+#[test]
 fn root_prints_the_config_directory() {
     let temp = project();
     let output = yalla(&temp.path().join("proj/sub/deep"), &["root"]);

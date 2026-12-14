@@ -18,6 +18,7 @@ source ~/dev/yalla-cli/shell/yalla.zsh
 
 Adjust the path to where the repo lives.
 
+
 ## Config
 
 `yalla.toml` lists the repos as one `[repos]` table, alias as key and path as value. Paths are relative to the file:
@@ -29,7 +30,7 @@ backend = "../awesome-backend"
 ```
 
 A path may be relative to the `yalla.toml`, absolute, or start with `~`.
-An alias must not be empty, duplicate, start with `-`, or be one of `dirty`, `path`, `root`, `help`.
+An alias must not be empty, duplicate, start with `-`, or be one of `aliases`, `dirty`, `path`, `root`, `help`.
 
 ## Commands
 
